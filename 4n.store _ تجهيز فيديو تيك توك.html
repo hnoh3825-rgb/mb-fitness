@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4n.store | تجهيز فيديو تيك توك</title>
+<meta name="claude:search" content="أداة عربية لإعادة ترميز فيديو قبل رفعه إلى تيك توك. تختار الجودة، ترفع المقطع، ثم تحفظ النسخة الجديدة. Arabic TikTok video optimizer and re-encoder.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef0fa;--card:#fff;--ink:#171a3a;--mute:#5b5f82;--line:#c9cce6;--a:#4b3df5;--on:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10122b;--card:#1a1d3f;--ink:#f0f1ff;--mute:#a7abd4;--line:#33376b;--a:#ffc43d;--on:#171a3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10122b;--card:#1a1d3f;--ink:#f0f1ff;--mute:#a7abd4;--line:#33376b;--a:#ffc43d;--on:#171a3a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Alexandria,Tahoma,sans-serif;line-height:1.7}
+main{max-width:620px;margin:auto;padding:24px 16px 48px}
+h1{font-size:2rem;margin:0;font-weight:800}
+h2{font-size:1.05rem;margin:28px 0 10px}
+p{color:var(--mute);margin:6px 0}
+.q{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button,.btn{font:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;cursor:pointer;text-decoration:none;display:block;text-align:center}
+button[aria-pressed="true"]{border-color:var(--a)}
+button small{display:block;color:var(--mute);font-size:.72rem}
+.go{width:100%;background:var(--a);color:var(--on);border-color:var(--a);font-weight:600;margin-top:12px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.drop{border:2px dashed var(--a);background:var(--card);border-radius:18px;padding:32px 12px;text-align:center;display:block;cursor:pointer}
+input[type=file]{width:100%;margin-top:10px}
+video{width:100%;max-height:60vh;background:#000;border-radius:14px;margin-top:10px}
+progress{width:100%;height:12px;accent-color:var(--a);margin-top:12px}
+details{background:var(--card);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+[hidden]{display:none!important}
+#cmp{position:relative}#cmp video{display:block}#vb{position:absolute;inset:0;height:calc(100% - 10px);clip-path:inset(0 0 0 50%)}
+</style>
+</head>
+<body>
+<main>
+<h1>4n.store</h1>
+<p>جهّز فيديوك قبل ما ترفعه على تيك توك. المعالجة تتم داخل جهازك، والفيديو ما ينرفع لأي سيرفر.</p>
+
+<h2>اختر الجودة</h2>
+<div class="q" id="q">
+<button data-s="720" data-b="8" aria-pressed="false">خفيف<small>720p، 8 Mbps</small></button>
+<button data-s="1080" data-b="16" aria-pressed="true">أساسي<small>1080p، 16 Mbps</small></button>
+<button data-s="2160" data-b="35" aria-pressed="false">عالي<small>لين 4K، 35 Mbps</small></button>
+</div>
+<p><label><input type="checkbox" id="lag"> تقليل التقطيع (يخفض البت ريت إلى 12 Mbps كحد)</label></p>
+
+<h2>ارفع الفيديو</h2>
+<label class="drop" id="drop">اسحب الفيديو هنا أو اختره<input type="file" id="f" accept="video/*"></label>
+<p id="info" aria-live="polite"></p>
+<video id="src" playsinline preload="auto" style="position:absolute;width:2px;height:2px;opacity:.01;margin:0"></video>
+<canvas id="c" hidden style="width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:14px"></canvas>
+<h2>الفلتر</h2>
+<div class="q" id="fl">
+<button data-f="0,0,0,0" aria-pressed="false">بدون</button>
+<button data-f=".55,.25,.1,1" aria-pressed="true">4n Quality</button>
+<button data-f=".35,0,.14,.6" aria-pressed="false">HDR قوي</button>
+<button data-f=".2,1,.05,.3" aria-pressed="false">سينمائي</button>
+<button data-f=".8,0,.08,.5" aria-pressed="false">ألوان قيمنق</button>
+<button data-f=".3,.7,.06,.3" aria-pressed="false">دافئ</button>
+<button data-f=".3,-.7,.06,.3" aria-pressed="false">بارد</button>
+</div>
+<p><label>قوة الفلتر<input type="range" id="st" min="0" max="100" value="70" dir="ltr" style="width:100%"></label></p>
+<button class="go" id="go" disabled>جهّز الفيديو</button>
+<progress id="bar" max="1" value="0" hidden></progress>
+<p id="msg" role="status" style="font-weight:600;color:var(--ink)"></p>
+
+<section id="res" hidden>
+<h2>النسخة الجاهزة</h2>
+<video id="out" controls playsinline></video>
+<h2>قبل وبعد</h2>
+<div id="cmp" dir="ltr"><video id="va" muted playsinline loop></video><video id="vb" muted playsinline loop></video></div>
+<input type="range" id="split" value="50" dir="ltr" aria-label="قبل وبعد" style="width:100%">
+<p>يسار: قبل. يمين: بعد.</p>
+<button id="play">تشغيل أو إيقاف المقارنة</button>
+<button class="go" id="save">حفظ الفيديو</button>
+<p><a class="btn" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">افتح صفحة الرفع في تيك توك</a></p>
+</section>
+
+<h2>طريقة الاستخدام</h2>
+<details><summary>آيفون وآيباد</summary><p>احفظ الفيديو في تطبيق «الملفات» ثم اختره من هناك. خلّ الصفحة مفتوحة والشاشة شغالة لين يخلص.</p></details>
+<details><summary>أندرويد</summary><p>استخدم Chrome، اختر الفيديو، ولا تطلع من الصفحة أثناء المعالجة.</p></details>
+<details><summary>كمبيوتر</summary><p>استخدم Chrome أو Edge أو Safari، وخلّ التبويب ظاهر لين يخلص.</p></details>
+<p>ملاحظة: تيك توك يعيد ضغط كل فيديو بعد رفعه، فما في أداة تضمن إن الجودة تبقى مثل ما هي.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let side=1080,mbps=16,fil=[.55,.25,.1,1],file=null,blob=null,busy=false,dl=null,ac,node,dest,gl,U={},seen=false;
+(async()=>{try{dl=await window.claude?.use("downloads")}catch(e){}})();
+const v=$("src"),c=$("c"),say=t=>$("msg").textContent=t;
+function init(){
+ gl=c.getContext("webgl",{preserveDrawingBuffer:true});if(!gl)return false;
+ const p=gl.createProgram();
+ for(const[t,s]of[[gl.VERTEX_SHADER,"attribute vec2 a;varying vec2 t;void main(){t=a*.5+.5;gl_Position=vec4(a,0.,1.);}"],
+ [gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 t;uniform sampler2D i;uniform vec2 px;uniform vec4 f;uniform float s;
+ void main(){vec3 x=texture2D(i,t).rgb;
+ vec3 b=(texture2D(i,t+vec2(px.x,0.)).rgb+texture2D(i,t-vec2(px.x,0.)).rgb+texture2D(i,t+vec2(0.,px.y)).rgb+texture2D(i,t-vec2(0.,px.y)).rgb)*.25;
+ vec2 r=px*7.;
+ vec3 w=(texture2D(i,t+r).rgb+texture2D(i,t-r).rgb+texture2D(i,t+vec2(r.x,-r.y)).rgb+texture2D(i,t+vec2(-r.x,r.y)).rgb)*.25;
+ x=clamp(x+((x-b)*1.6+(x-w)*.55)*f.w*s,0.,1.);
+ x=mix(x,x*x*(3.-2.*x),.6*s);
+ float l=dot(x,vec3(.299,.587,.114));
+ float m=max(x.r,max(x.g,x.b))-min(x.r,min(x.g,x.b));
+ x=mix(vec3(l),x,1.+f.x*s*(1.6-m));
+ x+=smoothstep(.55,1.,l)*f.z*s+pow(1.-l,3.)*.04*s;
+ x+=vec3(.12,.01,-.11)*(l-.45)*f.y*s;
+ gl_FragColor=vec4(clamp(x,0.,1.),1.);}`]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))return false;gl.useProgram(p);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(p,"a");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ for(const n of["px","f","s"])U[n]=gl.getUniformLocation(p,n);
+ return true;
+}
+function draw(){
+ if(!gl||v.readyState<2)return;
+ gl.viewport(0,0,c.width,c.height);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);
+ gl.uniform2f(U.px,1.5/c.width,1.5/c.height);gl.uniform4fv(U.f,fil);
+ gl.uniform1f(U.s,fil.some(x=>x)?$("st").value/100:0);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+function size(){
+ const k=Math.min(1,side/Math.min(v.videoWidth,v.videoHeight));
+ c.width=Math.round(v.videoWidth*k/2)*2;c.height=Math.round(v.videoHeight*k/2)*2;draw();
+}
+function pick(id,fn){$(id).onclick=e=>{const b=e.target.closest("button");if(!b||busy)return;for(const x of $(id).children)x.setAttribute("aria-pressed",x===b);fn(b)}}
+pick("q",b=>{side=+b.dataset.s;mbps=+b.dataset.b;if(file&&v.videoWidth)size()});
+pick("fl",b=>{fil=b.dataset.f.split(",").map(Number);draw()});
+$("st").oninput=draw;
+function load(f){
+ if(!f||busy)return;
+ if(!gl&&!init())return say("متصفحك ما يدعم الفلاتر. استخدم Chrome أو Safari محدث.");
+ file=f;$("res").hidden=true;$("go").disabled=true;say("");
+ v.onloadeddata=()=>{
+  if(!v.videoWidth)return say("المتصفح يقرأ الصوت بس وما يقرأ الصورة (غالبًا ترميز HEVC). صدّر المقطع بصيغة H.264 وجرّب.");
+  c.hidden=false;size();$("go").disabled=false;
+  $("info").textContent=`${(file.size/1048576).toFixed(1)} ميجا، ${v.videoWidth}×${v.videoHeight}، ${Math.round(v.duration)} ثانية`;
+  v.currentTime=Math.min(1,v.duration/2);
+ };
+ v.onseeked=draw;
+ v.onerror=()=>say("المتصفح ما قدر يقرأ الفيديو. صدّره بصيغة MP4 (H.264) وجرّب.");
+ v.src=URL.createObjectURL(f);v.load();
+}
+$("f").onchange=e=>load(e.target.files[0]);
+$("drop").ondragover=e=>e.preventDefault();
+$("drop").ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+$("go").onclick=()=>{
+ if(!window.MediaRecorder||!c.captureStream)return say("متصفحك ما يدعم المعالجة. استخدم Chrome أو Safari محدث.");
+ let rec,type;
+ const lock=b=>{busy=b;$("go").disabled=b;$("f").disabled=b;$("st").disabled=b;$("bar").hidden=!b};
+ const fail=t=>{if(rec&&rec.state!=="inactive"){rec.onstop=null;rec.stop()}v.pause();lock(false);say(t)};
+ try{
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();node=ac.createMediaElementSource(v);dest=ac.createMediaStreamDestination();node.connect(dest)}
+  ac.resume();lock(true);$("res").hidden=true;seen=false;
+  v.pause();v.currentTime=0;
+  const started=v.play();
+  started.then(()=>{
+   draw();
+   const stream=c.captureStream(60);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+   type=["video/mp4;codecs=avc1.640034,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+   rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:($("lag").checked?Math.min(mbps,12):mbps)*1e6,audioBitsPerSecond:192000});
+   const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+   rec.onerror=e=>fail(`فشل التسجيل (${e.error?.name||"خطأ"}). اختر جودة «خفيف».`);
+   rec.onstop=()=>{
+    lock(false);
+    blob=new Blob(parts,{type:type.split(";")[0]});
+    if(!blob.size||!seen)return say("طلعت النتيجة سودا أو فاضية. جرّب جودة «خفيف»، أو صدّر المقطع H.264.");
+    const u=URL.createObjectURL(blob);
+    for(const id of["out","va","vb"])$(id).src=id==="va"?v.src+"#t=0.1":u+"#t=0.1";
+    $("res").hidden=false;say(`جاهز، الحجم ${(blob.size/1048576).toFixed(1)} ميجا.`);
+   };
+   rec.start(1000);say("جاري التجهيز بنفس مدة الفيديو. لا تطلع من الصفحة.");
+   let n=0;const px=new Uint8Array(4);
+   let last=-1,since=Date.now();
+   const finish=()=>{if(rec.state!=="inactive")rec.stop()};v.onended=finish;
+   const loop=()=>{
+    if(!busy)return;
+    draw();$("bar").value=v.currentTime/v.duration;
+    if(!seen&&n++%15===0)for(const k of[.25,.5,.75]){gl.readPixels(c.width*k|0,c.height*k|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]>24)seen=true}
+    if(v.ended){finish();return}
+    if(v.currentTime!==last){last=v.currentTime;since=Date.now()}else if(Date.now()-since>8000){fail("المقطع وقف أثناء التجهيز. خلّ الصفحة ظاهرة وجرّب جودة «خفيف».");return}
+    setTimeout(loop,16);
+   };
+   loop();
+  }).catch(e=>fail(`ما تمت المعالجة (${e.name}: ${e.message})`));
+ }catch(e){fail(`ما تمت المعالجة (${e.name}: ${e.message})`)}
+};
+$("split").oninput=e=>$("vb").style.clipPath=`inset(0 0 0 ${e.target.value}%)`;
+$("play").onclick=()=>{const a=$("va"),b=$("vb");if(a.paused){b.currentTime=a.currentTime;a.play();b.play()}else{a.pause();b.pause()}};
+$("save").onclick=async()=>{
+ if(!blob)return;
+ const name="4n-store."+(blob.type.includes("mp4")?"mp4":"webm");
+ if(!dl){$("msg").textContent="الحفظ المباشر غير متاح هنا. اضغط مطولًا على الفيديو (أو كليك يمين) واحفظه.";return}
+ try{await dl.save({filename:name,data:blob})}catch(e){say(`ما انحفظ الملف (${e.code||e.name}). افتح الصفحة في Chrome على الكمبيوتر واضغط حفظ مرة ثانية.`)}
+};
+</script>
+</body>
+</html>
